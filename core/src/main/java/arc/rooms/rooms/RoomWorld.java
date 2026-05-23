@@ -35,20 +35,12 @@ public class RoomWorld {
 
     private RoomType pickType(int col, int row) {
         int ring = Room.ringDistance(col, row);
-        int hash = (col * 17 + row * 31) % 4;
         if (ring == 0) {
             return RoomType.ARENA;
         }
-        switch (hash) {
-            case 0:
-                return RoomType.VERTICAL;
-            case 1:
-                return RoomType.LADDER_HEAVY;
-            case 2:
-                return RoomType.NARROW;
-            default:
-                return RoomType.ARENA;
-        }
+
+        RoomType[] types = RoomType.values();
+        return types[random.nextInt(types.length)];
     }
 
     public Room get(int col, int row) {

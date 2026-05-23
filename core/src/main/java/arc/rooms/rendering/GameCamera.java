@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.viewport.Viewport;
 
 public class GameCamera {
     private final OrthographicCamera camera;
@@ -17,12 +18,14 @@ public class GameCamera {
         camera = new OrthographicCamera(GameConfig.VIEW_WIDTH, GameConfig.VIEW_HEIGHT);
     }
 
-    public void update(Player player, float delta) {
+    public void update(Player player, Viewport viewport, float delta) {
         float worldW = GameConfig.GRID_SIZE * GameConfig.ROOM_WIDTH;
         float worldH = GameConfig.GRID_SIZE * GameConfig.ROOM_HEIGHT;
 
-        float mouseWorldX = screenToWorldX(Gdx.input.getX());
-        float mouseWorldY = screenToWorldY(Gdx.input.getY());
+        tmp.set(Gdx.input.getX(), Gdx.input.getY(), 0);
+        viewport.unproject(tmp);
+        float mouseWorldX = tmp.x;
+        float mouseWorldY = tmp.y;
         lookOffset.set(
             (mouseWorldX - player.getCenterX()) * 0.08f,
             (mouseWorldY - player.getCenterY()) * 0.05f
@@ -42,18 +45,6 @@ public class GameCamera {
         camera.position.x = MathUtils.clamp(camera.position.x, halfW, worldW - halfW);
         camera.position.y = MathUtils.clamp(camera.position.y, halfH, worldH - halfH);
         camera.update();
-    }
-
-    public float screenToWorldX(int screenX) {
-        tmp.set(screenX, 0f, 0f);
-        camera.unproject(tmp);
-        return tmp.x;
-    }
-
-    public float screenToWorldY(int screenY) {
-        tmp.set(0f, screenY, 0f);
-        camera.unproject(tmp);
-        return tmp.y;
     }
 
     public OrthographicCamera getCamera() {

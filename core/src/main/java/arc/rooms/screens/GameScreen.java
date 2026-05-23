@@ -17,8 +17,12 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.Viewport;
 
 public class GameScreen extends ScreenAdapter {
     public enum MatchState {
@@ -28,6 +32,9 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private final Main game;
+    private Viewport worldViewport;
+    private Viewport hudViewport;
+    private OrthographicCamera hudCamera;
     private RoomWorld roomWorld;
     private PhysicsWorld physics;
     private CollapseSystem collapse;
@@ -43,6 +50,8 @@ public class GameScreen extends ScreenAdapter {
 
     public GameScreen(Main game) {
         this.game = game;
+        hudCamera = new OrthographicCamera();
+        hudViewport = new FitViewport(1280, 720, hudCamera);
     }
 
     @Override
@@ -64,6 +73,7 @@ public class GameScreen extends ScreenAdapter {
         physics.buildFromRoomWorld(roomWorld);
         collapse = new CollapseSystem();
         gameCamera = new GameCamera();
+        worldViewport = new FitViewport(GameConfig.VIEW_WIDTH, GameConfig.VIEW_HEIGHT, gameCamera.getCamera());
         renderer = new GameRenderer();
         botBrains.clear();
         spawnEntities(seed);
@@ -115,8 +125,11 @@ public class GameScreen extends ScreenAdapter {
         Gdx.gl.glClearColor(0.08f, 0.09f, 0.12f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
-        gameCamera.update(entities.getPlayer(), delta);
+        worldViewport.apply();
+        gameCamera.update(entities.getPlayer(), worldViewport, delta);
         renderer.render(gameCamera.getCamera(), roomWorld, collapse, entities, crosshair, animTime);
+
+        hudViewport.apply();
         drawHud();
     }
 
@@ -156,8 +169,9 @@ public class GameScreen extends ScreenAdapter {
 
         player.updateMovement(physics, delta, moveX, jump, ladder);
 
-        float mx = gameCamera.screenToWorldX(Gdx.input.getX());
-        float my = gameCamera.screenToWorldY(Gdx.input.getY());
+        Vector3 mouseWorld = worldViewport.unproject(new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0));
+        float mx = mouseWorld.x;
+        float my = mouseWorld.y;
         crosshair.set(mx, my);
         aimDir.set(mx - player.getCenterX(), my - (player.getCenterY() + player.getHeight() * 0.15f));
         if (aimDir.len2() > 0.01f) {
@@ -192,41 +206,40 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void drawHud() {
-        game.getUiBatch().setProjectionMatrix(gameCamera.getCamera().combined);
+        game.getUiBatch().setProjectionMatrix(hudCamera.combined);
         game.getUiBatch().begin();
         Player player = entities.getPlayer();
-        float hx = gameCamera.getCamera().position.x - GameConfig.VIEW_WIDTH * 0.5f + 0.6f;
-        float hy = gameCamera.getCamera().position.y + GameConfig.VIEW_HEIGHT * 0.5f - 1.2f;
+        float hx = 40f;
+        float hy = 720f - 40f;
 
         game.getUiFont().getData().setScale(1.1f);
         game.getUiFont().setColor(1f, 1f, 1f, 0.95f);
         game.getUiFont().draw(game.getUiBatch(), "HP: " + (int) player.getHealth().getCurrent(), hx, hy);
-        game.getUiFont().draw(game.getUiBatch(), "Alive: " + entities.countAlive(), hx, hy - 0.9f);
-        game.getUiFont().draw(game.getUiBatch(), "Collapse in: " + (int) Math.ceil(collapse.secondsUntilNextEvent(roomWorld)) + "s", hx, hy - 1.8f);
-        game.getUiFont().draw(game.getUiBatch(), "Ring lost: " + Math.max(0, collapse.getCollapsedRing() + 1), hx, hy - 2.7f);
+        game.getUiFont().draw(game.getUiBatch(), "Alive: " + entities.countAlive(), hx, hy - 35f);
+        game.getUiFont().draw(game.getUiBatch(), "Collapse in: " + (int) Math.ceil(collapse.secondsUntilNextEvent(roomWorld)) + "s", hx, hy - 70f);
+        game.getUiFont().draw(game.getUiBatch(), "Ring lost: " + Math.max(0, collapse.getCollapsedRing() + 1), hx, hy - 105f);
 
         if (collapse.getPhase() == CollapseSystem.Phase.WARNING) {
             game.getUiFont().setColor(1f, 0.35f, 0.35f, 1f);
-            game.getUiFont().draw(game.getUiBatch(), "OUTER RING COLLAPSING!", hx, hy - 3.8f);
+            game.getUiFont().draw(game.getUiBatch(), "OUTER RING COLLAPSING!", hx, hy - 150f);
         }
 
         if (matchState != MatchState.PLAYING) {
             game.getUiFont().setColor(matchState == MatchState.VICTORY ? 0.4f : 1f, matchState == MatchState.VICTORY ? 1f : 0.4f, 0.4f, 1f);
-            game.getUiFont().draw(game.getUiBatch(), statusMessage, hx, hy - 5.2f);
+            game.getUiFont().draw(game.getUiBatch(), statusMessage, hx, hy - 210f);
         } else {
             game.getUiFont().setColor(0.75f, 0.8f, 0.88f, 0.75f);
-            game.getUiFont().draw(game.getUiBatch(), "Esc — menu", hx, hy - 4.2f);
+            game.getUiFont().draw(game.getUiBatch(), "Esc — menu", hx, hy - 165f);
         }
         game.getUiBatch().end();
     }
 
     @Override
     public void resize(int width, int height) {
-        if (gameCamera != null) {
-            gameCamera.getCamera().viewportWidth = GameConfig.VIEW_WIDTH;
-            gameCamera.getCamera().viewportHeight = GameConfig.VIEW_HEIGHT;
-            gameCamera.getCamera().update();
+        if (worldViewport != null) {
+            worldViewport.update(width, height);
         }
+        hudViewport.update(width, height, true);
     }
 
     private void disposeMatch() {

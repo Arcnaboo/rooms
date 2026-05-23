@@ -72,17 +72,25 @@ public class RoomLayout {
     }
 
     private static void buildArena(RoomLayout layout, float ox, float oy, float w, float h) {
-        layout.addPlatform(ox + 6f, oy + 6f, 8f, 1f);
-        layout.addPlatform(ox + w - 14f, oy + 10f, 8f, 1f);
-        layout.addPlatform(ox + w * 0.5f - 5f, oy + 14f, 10f, 1f);
+        float mid = w * 0.5f;
+        layout.addPlatform(ox + mid - 15f, oy + 6f, 10f, 1f);
+        layout.addPlatform(ox + mid + 5f, oy + 10f, 10f, 1f);
+        layout.addPlatform(ox + mid - 5f, oy + 14f, 10f, 1f);
+
+        // Guaranteed climbing path
+        layout.addLadder(ox + mid - 10f, oy, 0.8f, 7f);
+        layout.addLadder(ox + mid + 10f, oy, 0.8f, 11f);
+        layout.addLadder(ox + mid, oy + 10f, 0.8f, h - 10f);
     }
 
     private static void buildVertical(RoomLayout layout, float ox, float oy, float w, float h) {
-        layout.addPlatform(ox + 4f, oy + 5f, 5f, 1f);
-        layout.addPlatform(ox + w - 9f, oy + 9f, 5f, 1f);
-        layout.addPlatform(ox + 8f, oy + 13f, 5f, 1f);
-        layout.addPlatform(ox + w - 13f, oy + 17f, 5f, 1f);
-        layout.addLadder(ox + w * 0.5f - 0.4f, oy + 5f, 0.8f, h - 8f);
+        float mid = w * 0.5f;
+        layout.addPlatform(ox + mid - 12f, oy + 5f, 10f, 1f);
+        layout.addPlatform(ox + mid + 2f, oy + 9f, 10f, 1f);
+        layout.addPlatform(ox + mid - 12f, oy + 13f, 10f, 1f);
+        layout.addPlatform(ox + mid + 2f, oy + 17f, 10f, 1f);
+
+        layout.addLadder(ox + mid, oy, 0.8f, h);
     }
 
     private static void buildLadderHeavy(RoomLayout layout, float ox, float oy, float w, float h) {
@@ -90,8 +98,9 @@ public class RoomLayout {
         layout.addPlatform(ox + w - 9f, oy + 8f, 6f, 1f);
         layout.addPlatform(ox + 3f, oy + 12f, 6f, 1f);
         layout.addPlatform(ox + w - 9f, oy + 16f, 6f, 1f);
-        layout.addLadder(ox + 5f, oy + 5f, 0.8f, 10f);
-        layout.addLadder(ox + w - 6f, oy + 8f, 0.8f, 10f);
+
+        layout.addLadder(ox + 5f, oy, 0.8f, h);
+        layout.addLadder(ox + w - 6f, oy, 0.8f, h);
     }
 
     private static void buildNarrow(RoomLayout layout, float ox, float oy, float w, float h) {
@@ -99,6 +108,8 @@ public class RoomLayout {
         layout.addPlatform(ox + inset, oy + 7f, w - inset * 2f, 1f);
         layout.addPlatform(ox + inset + 4f, oy + 12f, w - inset * 2f - 8f, 1f);
         layout.addPlatform(ox + inset, oy + 17f, w - inset * 2f, 1f);
+
+        layout.addLadder(ox + w * 0.5f, oy, 0.8f, h);
     }
 
     private void addPlatform(float x, float y, float width, float height) {
